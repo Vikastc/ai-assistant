@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Persona AI Chat</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="chat-panel" aria-label="AI persona chat">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">AI Persona Simulator</p>
+            <h1 id="personaName">Hitesh Choudhary</h1>
+          </div>
+          <button class="ghost-button" id="clearButton" type="button">Clear</button>
+        </header>
+
+        <div class="persona-switch" role="tablist" aria-label="Choose persona">
+          <button class="persona-button active" data-persona="hitesh" type="button">
+            Hitesh
+          </button>
+          <button class="persona-button" data-persona="piyush" type="button">
+            Piyush
+          </button>
+        </div>
+
+        <p class="persona-summary" id="personaSummary">
+          Energetic Hinglish mentor focused on fundamentals, logic building, and practical projects.
+        </p>
+
+        <div class="messages" id="messages" aria-live="polite"></div>
+
+        <form class="composer" id="chatForm">
+          <textarea
+            id="messageInput"
+            rows="1"
+            placeholder="Ask about JavaScript, backend, projects..."
+            autocomplete="off"
+          ></textarea>
+          <button type="submit">Send</button>
+        </form>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
