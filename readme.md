@@ -1,139 +1,134 @@
-# Two-Persona AI Chat Application
+# Two-Persona AI Chat
 
-This is a **full-stack AI chat application** that lets you talk to two distinct personas:
+LLM-powered chat interface that can switch between Hitesh Choudhary-inspired and Piyush Garg-inspired teaching personas.
 
-- **Hitesh Chaudhary** – Energetic, practical, and fun.
-- **Piyush Garg** – Collaborative, supportive, and knowledgeable.
+The backend is TypeScript + Express. The UI lives separately in `ui/` and is served by the same server.
 
-The backend uses **OpenAI's GPT model** and the frontend is a modern, minimalist chat UI built with vanilla HTML, CSS, and JavaScript.
+## Features
 
----
+- LLM-based chat using the OpenAI API.
+- Persona switcher for Hitesh Choudhary and Piyush Garg.
+- Separate conversation history per persona and browser session.
+- Context-aware backend history with bounded message windows.
+- Static frontend with responsive chat layout and formatted code blocks.
+- Reset endpoint for clearing server-side context.
 
-## 📌 How It Works
+## Project Structure
 
-- The AI personas are **fine-tuned with style guidelines** derived from real transcripts of **Hitesh Chaudhary** and **Piyush Garg**.
-- These transcripts were originally **YouTube videos** of the respective creators.
-- The transcripts were generated using **OpenAI's Whisper** (speech-to-text) model.
-- The AI responds in **Hinglish** (Hindi in English alphabets), **never** using Devanagari script.
-
----
-
-## 🚀 Features
-
-- Two distinct personas with saved chat history.
-- Modern dark-mode UI.
-- Clear button to reset conversation per persona.
-- Syntax-highlighted code blocks with a copy button.
-- Typing indicator while waiting for AI response.
-- Persistent chat history using browser localStorage.
-
----
-
-## 🗂 Project Structure
-
-```
-
-project/
-│── backend/
-│   ├── index.js           # Node.js backend (Express + OpenAI API)
-│   ├── package.json       # Backend dependencies
+```text
+.
+├── src/
+│   ├── index.ts
+│   └── controllers/chatController.ts
+├── transcripts/
 │   ├── Hitesh-Sir-transcript.txt
-│   ├── Piyush-Garg-transcript.txt
-│
-│── frontend/
-│   ├── index.html         # Chat UI
-│
-└── README.md
-
+│   └── Piyush-Garg-transcript.txt
+├── ui/
+│   ├── index.html
+│   ├── styles.css
+│   └── app.js
+├── package.json
+└── tsconfig.json
 ```
 
----
-
-## 🛠 Installation & Setup
-
-### 1️⃣ Clone the Repository
+## Setup
 
 ```bash
-git clone https://github.com/yourusername/two-persona-ai-chat.git
-cd two-persona-ai-chat
+pnpm install
+cp .env.example .env # or create .env manually
 ```
 
-### 2️⃣ Backend Setup
+Required `.env` values:
 
-1. Navigate to backend folder:
+```env
+OPENAI_API_KEY=your_openai_api_key
+OPENAI_MODEL=gpt-4.1-mini
+PORT=3333
+```
 
-   ```bash
-   cd backend
-   ```
+## Run
 
-2. Install dependencies:
+Development:
 
-   ```bash
-   npm install
-   ```
+```bash
+pnpm dev
+```
 
-3. Create a `.env` file:
+Production build:
 
-   ```env
-   OPENAI_API_KEY=your_openai_api_key_here
-   PORT=3000
-   ```
+```bash
+pnpm build
+pnpm start
+```
 
-4. Make sure you have:
+Open `http://localhost:3333`. If that port is occupied, set another value, for example `PORT=4000 pnpm start`.
 
-   - `Hitesh-Sir-transcript.txt`
-   - `Piyush-Garg-transcript.txt`
+## API
 
-   _(These files contain the Whisper-generated transcripts from their YouTube videos.)_
+`POST /api/chat`
 
-5. Start the backend server:
+```json
+{
+  "persona": "hitesh",
+  "message": "JavaScript closures simple way me samjhao",
+  "sessionId": "browser-session-id"
+}
+```
 
-   ```bash
-   node index.js
-   ```
+`POST /api/chat/reset`
 
-   The server should run at `http://localhost:3000`.
+```json
+{
+  "persona": "hitesh",
+  "sessionId": "browser-session-id"
+}
+```
 
----
+## Persona Data Collection
 
-### 3️⃣ Frontend Setup
+The project uses public-facing material only:
 
-1. Open `frontend/index.html` in your browser directly
-   OR
-   Serve it locally (recommended):
+- Hitesh reference website: https://hitesh.ai/
+- Piyush reference website: https://www.piyushgarg.dev/
+- Existing transcript files in `transcripts/`, prepared from public YouTube-style educational content using speech-to-text.
 
-   ```bash
-   npx serve frontend
-   ```
+The raw transcript text is used as style reference, not as facts to quote. The prompt also includes compact notes about each creator's public teaching focus, vocabulary, and communication pattern. This keeps the prompt useful without overloading every request with full source material.
 
-2. Ensure your backend is running before starting the frontend.
+## Prompt Engineering Strategy
 
----
+Each persona prompt has three layers:
 
-## 🎯 Usage
+1. Shared safety and formatting rules: the assistant is a simulator, replies in Romanized Hinglish, avoids claiming to be the real person, and answers the user's question directly.
+2. Persona-specific style targets: Hitesh is warmer, practical, fundamentals-first, and analogy-heavy; Piyush is calmer, precise, systems-oriented, and tradeoff-aware.
+3. Transcript excerpts: bounded transcript snippets provide tone and pacing signals.
 
-- Select a persona (**Hitesh Chaudhary** or **Piyush Garg**).
-- Type your message in Hinglish and hit **Enter** or click **Send**.
-- The AI will respond in Hinglish, maintaining the selected persona’s tone.
-- Switch between personas anytime — each has its own saved conversation history.
-- Click **Clear** to reset chat history for that persona.
+The prompt intentionally separates "useful answer" from "persona flavor" so the model does not produce empty catchphrases.
 
----
+## Context Management
 
-## 📜 Credits
+The browser stores local history per persona for UX continuity. The backend stores a bounded in-memory history per `sessionId + persona`, capped at the latest 16 messages. The client can also send its current history; the server sanitizes it and excludes transient UI messages such as `Typing...`.
 
-- **Hitesh Chaudhary** – [Website](https://hiteshchoudhary.com/) | [LinkedIn](https://in.linkedin.com/in/hiteshchoudhary) | [Twitter/X](https://x.com/Hiteshdotcom)
-- **Piyush Garg** – [Website](https://www.piyushgarg.dev/) | [LinkedIn](https://in.linkedin.com/in/piyushgarg195) | [Twitter/X](https://x.com/piyushgarg_dev)
-- Transcripts generated via **[OpenAI Whisper](https://openai.com/research/whisper)**.
-- Powered by **[OpenAI API](https://platform.openai.com/)**.
+This is enough for a demo deployment. For production, move histories to Redis or a database and add authentication/rate limits.
 
----
+## Sample Conversations
 
-## 📄 License
+Hitesh:
 
-This project is open-source. Please ensure any public deployment respects the rights of the mentioned creators and follows OpenAI’s usage policies.
+```text
+User: JavaScript closures simple way me samjhao.
+Assistant: Haanji, dekho closure ka simple funda hai: function apne outer scope ki values ko yaad rakh leta hai, even jab outer function finish ho gaya ho. Simple si baat, jaise ek backpack...
+```
 
-## 🖼 Screenshots
+Piyush:
 
-### 💬 Chat UI – Persona
-![ Chat UI](./screenshots/screenshot_1.png)
+```text
+User: Docker use karna kab worth hai?
+Assistant: Let's understand the problem first. Docker tab useful hota hai jab aap environment ko reproducible banana chahte ho. Basically same app, same dependencies, same runtime...
+```
+
+## Deployment Notes
+
+- Build with `pnpm build`.
+- Start with `pnpm start`.
+- Set `OPENAI_API_KEY`, `OPENAI_MODEL`, and `PORT` in the deployment environment.
+- The Express server serves both `/api/*` and the static `ui/` files.
