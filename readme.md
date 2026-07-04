@@ -1,44 +1,56 @@
-# Two-Persona AI Chat
+# Persona Matrix
 
-LLM-powered chat interface that can switch between Hitesh Choudhary-inspired and Piyush Garg-inspired teaching personas.
+AI-powered chat app that simulates developer-education conversations in two selectable personas: Hitesh Choudhary-inspired and Piyush Garg-inspired.
 
-The backend is TypeScript + Express. The UI lives separately in `ui/` and is served by the same server.
+The project is built as a TypeScript Express API plus a Vite/React UI with a clean dot-matrix visual theme.
 
 ## Features
 
 - LLM-based chat using the OpenAI API.
-- Persona switcher for Hitesh Choudhary and Piyush Garg.
-- Separate conversation history per persona and browser session.
-- Context-aware backend history with bounded message windows.
-- Static frontend with responsive chat layout and formatted code blocks.
-- Reset endpoint for clearing server-side context.
+- Persona switcher for Hitesh and Piyush.
+- Context-aware conversations with bounded history.
+- Romanized Hinglish responses for a natural Indian dev-education tone.
+- Concise answer formatting with no markdown heading or bold clutter.
+- 3 free server-key questions per browser session, then optional user API key.
+- Responsive dot-matrix UI inspired by Nothing-style visual language.
+- Vercel-ready API and static frontend configuration.
 
 ## Project Structure
 
 ```text
 .
+├── api/
+│   └── index.ts                 # Vercel serverless API entry
 ├── src/
-│   ├── index.ts
-│   └── controllers/chatController.ts
+│   ├── app.ts                   # Express app and API routes
+│   ├── index.ts                 # Local server + built UI serving
+│   └── controllers/
+│       └── chatController.ts    # Persona prompts, quota, OpenAI calls
 ├── transcripts/
 │   ├── Hitesh-Sir-transcript.txt
 │   └── Piyush-Garg-transcript.txt
 ├── ui/
 │   ├── index.html
-│   ├── styles.css
-│   └── app.js
-├── package.json
-└── tsconfig.json
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/
+│       ├── App.jsx
+│       ├── index.css
+│       ├── main.jsx
+│       ├── components/
+│       └── hooks/
+├── vercel.json
+└── package.json
 ```
 
 ## Setup
 
 ```bash
 pnpm install
-cp .env.example .env # or create .env manually
+cp .env.example .env
 ```
 
-Required `.env` values:
+Required `.env` values for server-key mode:
 
 ```env
 OPENAI_API_KEY=your_openai_api_key
@@ -46,22 +58,27 @@ OPENAI_MODEL=gpt-4.1-mini
 PORT=3333
 ```
 
-## Run
+The app also supports user-supplied OpenAI keys from the UI after the free quota is used. User keys are stored in the browser and sent only with chat requests.
 
-Development:
+## Run Locally
 
-```bash
-pnpm dev
-```
-
-Production build:
+Production-style local run:
 
 ```bash
 pnpm build
 pnpm start
 ```
 
-Open `http://localhost:3333`. If that port is occupied, set another value, for example `PORT=4000 pnpm start`.
+Open `http://localhost:3333`.
+
+API and UI hot reload in separate terminals:
+
+```bash
+pnpm dev:api
+pnpm dev:ui
+```
+
+The Vite dev server proxies `/api` to `http://localhost:3333`.
 
 ## API
 
@@ -71,7 +88,19 @@ Open `http://localhost:3333`. If that port is occupied, set another value, for e
 {
   "persona": "hitesh",
   "message": "JavaScript closures simple way me samjhao",
-  "sessionId": "browser-session-id"
+  "sessionId": "browser-session-id",
+  "history": []
+}
+```
+
+Optional user-key mode:
+
+```json
+{
+  "persona": "piyush",
+  "message": "Docker volumes real world me kab use karte hain?",
+  "sessionId": "browser-session-id",
+  "apiKey": "sk-..."
 }
 ```
 
@@ -86,29 +115,33 @@ Open `http://localhost:3333`. If that port is occupied, set another value, for e
 
 ## Persona Data Collection
 
-The project uses public-facing material only:
+Persona data was prepared from public-facing content:
 
-- Hitesh reference website: https://hitesh.ai/
-- Piyush reference website: https://www.piyushgarg.dev/
-- Existing transcript files in `transcripts/`, prepared from public YouTube-style educational content using speech-to-text.
+- Official/reference sites: `https://hitesh.ai/` and `https://www.piyushgarg.dev/`
+- Public educational videos and social-style language samples
+- Existing transcript files under `transcripts/`
 
-The raw transcript text is used as style reference, not as facts to quote. The prompt also includes compact notes about each creator's public teaching focus, vocabulary, and communication pattern. This keeps the prompt useful without overloading every request with full source material.
+The transcripts are used as tone references, not as long quoted source material. The prompts summarize teaching style, vocabulary, pacing, and response structure.
 
 ## Prompt Engineering Strategy
 
-Each persona prompt has three layers:
+The system prompt has four layers:
 
-1. Shared safety and formatting rules: the assistant is a simulator, replies in Romanized Hinglish, avoids claiming to be the real person, and answers the user's question directly.
-2. Persona-specific style targets: Hitesh is warmer, practical, fundamentals-first, and analogy-heavy; Piyush is calmer, precise, systems-oriented, and tradeoff-aware.
-3. Transcript excerpts: bounded transcript snippets provide tone and pacing signals.
+- Shared technical scope: only answer coding/software questions.
+- Formatting rules: concise Romanized Hinglish, no markdown headings, no bold markers, no filler punchlines.
+- Persona style: Hitesh is practical, warm, fundamentals-first; Piyush is crisp, systems-oriented, and tradeoff-aware.
+- Transcript excerpts: bounded source snippets for tone and rhythm.
 
-The prompt intentionally separates "useful answer" from "persona flavor" so the model does not produce empty catchphrases.
+Responses are also sanitized server-side to remove markdown heading markers and bold markers if the model ignores formatting instructions.
 
 ## Context Management
 
-The browser stores local history per persona for UX continuity. The backend stores a bounded in-memory history per `sessionId + persona`, capped at the latest 16 messages. The client can also send its current history; the server sanitizes it and excludes transient UI messages such as `Typing...`.
+- Browser stores chat history separately for each persona.
+- Backend keeps a bounded in-memory history per `sessionId + persona`.
+- The model receives only the latest 16 messages to control context size.
+- Free quota is tracked per browser session when using the server API key.
 
-This is enough for a demo deployment. For production, move histories to Redis or a database and add authentication/rate limits.
+This is demo-grade persistence. A production version should move sessions, quota, and history into Redis or a database.
 
 ## Sample Conversations
 
@@ -116,19 +149,37 @@ Hitesh:
 
 ```text
 User: JavaScript closures simple way me samjhao.
-Assistant: Haanji, dekho closure ka simple funda hai: function apne outer scope ki values ko yaad rakh leta hai, even jab outer function finish ho gaya ho. Simple si baat, jaise ek backpack...
+Assistant: Haanji, closure simple si baat hai: function apne outer scope ke variables ko yaad rakh sakta hai...
 ```
 
 Piyush:
 
 ```text
-User: Docker use karna kab worth hai?
-Assistant: Let's understand the problem first. Docker tab useful hota hai jab aap environment ko reproducible banana chahte ho. Basically same app, same dependencies, same runtime...
+User: Docker volumes real world me kab use karte hain?
+Assistant: Docker volumes tab use karte hain jab container ke data ko persist karna ho...
 ```
 
-## Deployment Notes
+## Deployment
 
-- Build with `pnpm build`.
-- Start with `pnpm start`.
-- Set `OPENAI_API_KEY`, `OPENAI_MODEL`, and `PORT` in the deployment environment.
-- The Express server serves both `/api/*` and the static `ui/` files.
+Vercel deployment is configured with `vercel.json`.
+
+Required environment variables:
+
+```env
+OPENAI_API_KEY=your_openai_api_key
+OPENAI_MODEL=gpt-4.1-mini
+```
+
+Build command:
+
+```bash
+pnpm build:ui
+```
+
+Output directory:
+
+```text
+ui/dist
+```
+
+API routes are served from `api/index.ts`.
